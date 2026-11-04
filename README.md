@@ -67,9 +67,9 @@ Other targets: `make` (build only, warnings are errors), `make test` (hardware t
 - Mac volume keys control the main out level while the Symphony is the Mac's sound output, with an on-screen level indicator. (macOS's own volume slider stays greyed out: the box has no USB volume control.)
 - Open at login.
 
-## Status (2026-10-31)
+## Status (2026-11-04)
 
-Working on macOS 26.0.1 (Apple Silicon), version 0.3.0. The hardware test suite passes (29 checks, measured on real audio through loopback cables).
+Version 0.4.0 works on macOS 27.2 (Apple Silicon): audio, the front panel "!" clearing after a power cycle or USB replug, and volume restore were checked on a real box. The hardware test suite last passed (29 checks, measured on real audio through loopback cables) on 0.3.0 under macOS 26.0.1; it hasn't been run on 0.4.0 yet.
 
 Known limits:
 - Output meters: the box only sends input meters over USB.
