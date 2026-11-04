@@ -180,7 +180,7 @@ struct InputProcessingView: View {
     @EnvironmentObject var proc: InputProcessing
     @EnvironmentObject var cal: Calibration
     @EnvironmentObject var engine: FXEngine
-    @State private var confirmPhones: Int?
+    @ViewState private var confirmPhones: Int?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {

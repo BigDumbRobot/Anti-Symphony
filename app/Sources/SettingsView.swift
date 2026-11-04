@@ -4,7 +4,7 @@ import SwiftUI
 struct SettingsView: View {
     @EnvironmentObject var store: Store
     @EnvironmentObject var cal: Calibration
-    @State private var selectedOuts: Set<Int> = Set(3...8)
+    @ViewState private var selectedOuts: Set<Int> = Set(3...8)
 
     var body: some View {
         Form {

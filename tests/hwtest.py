@@ -776,7 +776,7 @@ class Suite:
         return "setting changed behind symphonyd's back was put back on reconnect"
 
     def t_app(self):
-        app = os.path.expanduser("~/Applications/Symphony Control.app")
+        app = "/Applications/Symphony Control.app"
         assert os.path.isdir(app), "app not installed"
         subprocess.run(["open", app])
         time.sleep(4)

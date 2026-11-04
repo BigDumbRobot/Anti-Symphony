@@ -19,7 +19,7 @@ enum Section: String, CaseIterable, Identifiable {
 
 struct ContentView: View {
     @EnvironmentObject var store: Store
-    @State private var section: Section? = .monitoring
+    @ViewState private var section: Section? = .monitoring
 
     var body: some View {
         NavigationSplitView {
@@ -320,7 +320,7 @@ struct OutputMeter: View {
     var body: some View {
         let db = Levels.destination(dest, store: store, meters: outputMeters)
         MeterBar(db: db ?? Levels.silent).opacity(db == nil ? 0.25 : 1)
-            .help(db == nil ? "Not measured (the box doesn't send output meters; DAW playback isn't metered yet)" : "")
+            .help(db == nil ? "Not measured (the box doesn't send output meters, and this source can't be measured on the Mac)" : "")
     }
 }
 
@@ -450,9 +450,9 @@ struct Strip: View {
 
 struct ProfilesView: View {
     @EnvironmentObject var store: Store
-    @State private var newName = ""
-    @State private var confirmOverwrite = false
-    @State private var toDelete: String?
+    @ViewState private var newName = ""
+    @ViewState private var confirmOverwrite = false
+    @ViewState private var toDelete: String?
 
     var body: some View {
         Form {

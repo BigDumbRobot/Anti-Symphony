@@ -7,6 +7,9 @@
 //
 // What this does, mirroring Apogee's symphonyIOUSBDaemon:
 //   - when a Symphony appears: wait for it to finish booting (0xFF = DAE5C4A1), then send host-ready;
+//     if the box has no clock set up (after a power-up), set the internal clock and reset its
+//     USB connection when it restarts; without this macOS 27 gets no audio and the "!" stays
+//     (see docs/protocol.md, "Host-ready handshake");
 //   - every 1.3 s: check host-ready is still set and send it again if the box dropped it
 //     (front-panel power cycle, mode change);
 //   - before the Mac sleeps: clear host-ready; after wake: wait for the box, then set it again;
@@ -35,6 +38,9 @@
 #define BOOT_WARN_SECONDS 20.0
 #define HANGS_BEFORE_RESET 2      // reopen cycles that fail before resetting the USB connection
 #define RESET_MIN_SECONDS 60.0
+#define CLOCK_KICK_MIN_SECONDS 30.0   // at most one startup clock write per this long
+#define CLOCK_KICK_WAIT_SECONDS 10.0  // how long after it to treat "not answering" as the restart
+#define KICK_DELAY_SECONDS 2.0        // after host ready on a fresh box, before the clock write
 
 typedef enum { WAIT_BOOT, ACTIVE } State;
 
@@ -52,10 +58,13 @@ typedef struct {
     double lastReset;
     uint8_t params[12];
     bool haveParams;
+    double clockKickAt;           // when the startup clock write was sent (0 = none pending)
+    double kickDue;               // when to send the startup clock write (0 = not needed)
 } Unit;
 
 static Unit gUnits[MAX_UNITS];
 static bool gVerbose, gAsleep;
+static double gLastClockKick = -1e9;   // global: a unit's state is wiped when it re-enumerates
 static CFRunLoopTimerRef gTimer;
 static io_connect_t gRootPort;
 
@@ -146,6 +155,26 @@ static void watchParams(Unit *u) {
     u->haveParams = true;
 }
 
+// After a power-up or replug, on macOS 27 the box keeps showing "!" with no audio even though
+// host ready is set. Apogee's daemon always wrote the clock mode at startup. Writing it makes
+// the box stop answering while it restarts its audio engine; a USB reset then brings it back
+// with the "!" gone and audio playing, still host-ready.
+// When: once, a moment after host ready was set on a box that wasn't ready (fresh power-up or
+// replug). The box keeps host ready through the USB reset, so this doesn't repeat. 0x50's read
+// value can't be used to decide: it read 00000000 both broken and working (seen 2026-11-04).
+static void kickClock(Unit *u) {
+    if (now() - gLastClockKick < CLOCK_KICK_MIN_SECONDS) return;
+    static const uint8_t internal[4] = {1, 0, 0, 0};
+    LOG(u, "box just came up; setting internal clock (the box restarts its audio, then a USB reset)");
+    gLastClockKick = now();
+    if (sym_write(u->dev, 0x50, 0, internal, 4) == 4) {
+        u->clockKickAt = now();
+        pollSoon(1.0);
+    } else {
+        LOG(u, "clock write failed (0x%08x)", sym_last_error());
+    }
+}
+
 static void pollUnit(Unit *u) {
     if (!u->dev) {
         if (!(u->dev = sym_open(u->svc))) {
@@ -160,7 +189,12 @@ static void pollUnit(Unit *u) {
         int r = sym_system_ready(u->dev);
         if (r == 1) {
             if (!u->announced) announce(u);
+            bool wasReady = sym_get_host_ready(u->dev) == 1;
             sendHostReady(u);
+            if (!wasReady && u->state == ACTIVE) {
+                u->kickDue = now() + KICK_DELAY_SECONDS;   // let macOS finish setting it up first
+                pollSoon(KICK_DELAY_SECONDS);
+            }
         } else {
             if (r < 0) u->failures++;
             if (!u->warnedBoot && now() - u->waitingSince > BOOT_WARN_SECONDS) {
@@ -170,6 +204,20 @@ static void pollUnit(Unit *u) {
         }
     } else {
         int h = sym_get_host_ready(u->dev);
+        if (h < 0 && u->clockKickAt > 0) {
+            // The box stopped answering after the clock write, as expected: reset USB now
+            // instead of waiting out the usual hang detection.
+            u->clockKickAt = 0;
+            LOG(u, "box restarting after the clock write; resetting the USB connection");
+            io_service_t svc = u->svc;
+            IOObjectRetain(svc);
+            closeDev(u);
+            resetToWaitBoot(u);
+            if (sym_reenumerate(svc)) LOG(u, "USB reset failed (0x%08x)", sym_last_error());
+            IOObjectRelease(svc);
+            return;
+        }
+        if (u->clockKickAt > 0 && now() - u->clockKickAt > CLOCK_KICK_WAIT_SECONDS) u->clockKickAt = 0;
         if (h < 0) {
             u->failures++;
         } else {
@@ -181,6 +229,10 @@ static void pollUnit(Unit *u) {
                 return;
             }
             watchParams(u);
+            if (u->kickDue > 0 && now() >= u->kickDue) {
+                u->kickDue = 0;
+                kickClock(u);
+            }
         }
     }
 

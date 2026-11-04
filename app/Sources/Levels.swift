@@ -1,12 +1,12 @@
 import SwiftUI
 
-/// Levels for anything the box can route, from the input meters (the box sends no output meters).
+/// Levels for anything the box can route, from the input meters and the Mac-side playback meters
+/// (the box sends no output meters).
 ///
-/// - Board inputs: measured.
+/// - Board inputs: measured by the box.
+/// - DAW playback 1–16: measured on the Mac (PlaybackTap).
 /// - Bus A / Bus B outputs: estimated from the mixer settings and the measured input levels
-///   (power sum, −3 dB pan law, mute/solo, master). DAW channels feeding a bus aren't measured,
-///   so they don't count.
-/// - DAW channels: not measured yet (nil).
+///   (power sum, −3 dB pan law, mute/solo, master).
 enum Levels {
     static let silent = -120.0
 

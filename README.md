@@ -27,7 +27,7 @@ curl -fsSL https://raw.githubusercontent.com/BigDumbRobot/Anti-Symphony/main/ins
 That's it. The installer:
 - installs Apple's free Command Line Tools if they're missing (a window asks you to click Install);
 - downloads the source and builds it on your Mac (a minute or two), so macOS doesn't block it as an unsigned download;
-- installs **Symphony Control** in `~/Applications` and starts it, and installs `symphonyd` to start at login.
+- installs **Symphony Control** in `/Applications` and starts it, and installs `symphonyd` to start at login.
 
 No admin password and no kernel extension. Needs macOS 14 (Sonoma) or later. Run the same line again to update.
 
@@ -41,7 +41,7 @@ Prefer clicking? Download the source (green **Code** button → **Download ZIP**
 make install
 ```
 
-This builds everything, puts **Symphony Control** (the Maestro replacement) in `~/Applications`, and installs `symphonyd` as a LaunchAgent for your user: it starts at login and restarts if it ever exits. The log is `~/Library/Logs/symphonyd.log`. Remove it all with `make uninstall`.
+This builds everything, puts **Symphony Control** (the Maestro replacement) in `/Applications`, and installs `symphonyd` as a LaunchAgent for your user: it starts at login and restarts if it ever exits. The log is `~/Library/Logs/symphonyd.log`. Remove it all with `make uninstall`.
 
 Other targets: `make` (build only, warnings are errors), `make test` (hardware tests, see [tests/README.md](tests/README.md)), `swift test --package-path app` (app tests), `make dist` (release zip), `make clean`. The version is in `VERSION`.
 

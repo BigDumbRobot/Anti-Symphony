@@ -25,6 +25,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 	<key>LSMinimumSystemVersion</key><string>14.0</string>
 	<key>NSHighResolutionCapable</key><true/>
 	<key>NSMicrophoneUsageDescription</key><string>Input Processing reads the Symphony's inputs to run your plugins on them.</string>
+	<key>NSAudioCaptureUsageDescription</key><string>Symphony Control measures what your Mac plays to the Symphony so the main outs and headphones show levels.</string>
 </dict>
 </plist>
 PLIST

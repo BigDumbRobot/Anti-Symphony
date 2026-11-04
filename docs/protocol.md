@@ -15,6 +15,15 @@ From `SymphonyIO::SetPeripheralReady(bool)`, `SymphonyIOControl::waitForSystemRe
 
 Apogee pushes its saved settings (I/O types, monitoring, clock, routing, mixer) between steps 1 and 2. That isn't needed: with nothing pushed, the box keeps the settings stored in it. `symphonyd` does steps 1 to 4; `symctl ready` / `symctl release` do step 2 by hand.
 
+**macOS 27: after host ready, the box also needs a clock write and a USB reset.** Seen 2026-11-04 on macOS 27.2, where USB audio is run by the user-space `usbaudiod`. After a power-up or replug, host ready alone reads back `00` but the "!" stays and nothing plays. A USB reset alone doesn't help (straight away or 50 s later), and neither does toggling `0xDD` 1 → 0. What works, reproduced five times:
+
+1. With host ready set, write `0x50` = `01 00 00 00` (internal clock, as Apogee's daemon does at startup).
+2. The box stops answering control requests (`0xE00002ED`) while it restarts its audio engine. It doesn't come back by itself within 14 s.
+3. Reset USB (`USBDeviceReEnumerate`). The box comes back still host-ready, the "!" is gone and audio plays.
+4. The box's main volume comes back at full level after this, so `symphonyd` restores saved volumes on every connect.
+
+**When to do it:** once, about 2 s after host ready was set on a box that wasn't ready (a fresh power-up or replug). The box stays host-ready through the USB reset, so it doesn't repeat. Don't decide from `0x50`'s read value: it read `00000000` both broken and working, and `C500AC44` / `0100AC44` / `0000AC44` at other times. Deciding from it made `symphonyd` restart a working box every 30 s. The whole thing takes about 4 s. Whether macOS 26 needed this was never checked: Apogee's daemon was writing the clock there.
+
 Side effects seen when host ready is set: `0x2B` (pop-up needs update) goes 1 → 0. After Apogee's full startup, byte 4 of `0x28` also went 1 → 0; with the handshake alone it stays 1 (meaning unknown).
 
 ## Transport

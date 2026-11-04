@@ -66,7 +66,7 @@ struct RotaryKnob: View {
     var dimmed = false
     var showReadout = true
 
-    @State private var dragStart: Double?
+    @ViewState private var dragStart: Double?
 
     private var fraction: Double { (value - range.lowerBound) / (range.upperBound - range.lowerBound) }
     private let sweep = 270.0       // degrees, from 7:30 to 4:30

@@ -60,7 +60,8 @@ static uint32_t gRate;
 #define HP_FEED(h) (0xE0 + 2 * ((h) - 1))
 static int gMirror[3] = {0, -1, -1};
 
-// Saved settings: everything except front-panel monitoring controls, written to a file so they
+// Saved settings: everything except front-panel monitoring switches (volumes are included),
+// written to a file so they
 // can be put back when the box comes back with defaults (it forgets host-set settings when it
 // reboots, as Apogee's daemon knew: it pushed its saved settings on every connect).
 static bool gDirty;
@@ -231,8 +232,12 @@ static void sendError(const struct sockaddr_storage *a, socklen_t len, const cha
     sendTo(a, len, buf, osc_build(buf, sizeof buf, "/symphony/error", "ss", path, why));
 }
 
+// Monitoring switches (mute, dim, speaker set...) are left as the box has them. Volumes are
+// restored: a box that reboots comes back at full level, which is dangerous on speakers.
 static bool restorable(const Param *p) {
-    return !p->readonly && strncmp(p->path, "/symphony/monitor/", 18) != 0;
+    if (p->readonly) return false;
+    if (strncmp(p->path, "/symphony/monitor/", 18) != 0) return true;
+    return p->kind == K_ATTEN;   // main and headphone levels
 }
 
 static void settingsPath(char *buf, size_t n) {
