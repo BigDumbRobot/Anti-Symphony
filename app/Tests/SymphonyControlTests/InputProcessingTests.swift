@@ -10,7 +10,7 @@ final class InputProcessingTests: XCTestCase {
     let cla76s = P(type: 1, subType: 11, manufacturer: 7, name: "CLA-76 Stereo", vendor: "Waves")
     let api550m = P(type: 1, subType: 20, manufacturer: 7, name: "API-550A (m)", vendor: "Waves")
     let api550s = P(type: 1, subType: 21, manufacturer: 7, name: "API-550A (s)", vendor: "Waves")
-    let spider = P(type: 1, subType: 30, manufacturer: 9, name: "Pink Spider-DMP", vendor: "Anti-Music")
+    let spider = P(type: 0x61756678, subType: 0x5053646d, manufacturer: 0x42647262, name: "Pink Spider-DMP", vendor: "Big Dumb Robot")
     var url: URL!
 
     override func setUp() async throws {
@@ -118,6 +118,22 @@ final class InputProcessingTests: XCTestCase {
         XCTAssertEqual(q.channels[2].slots[1].plugin, cla76s)
         XCTAssertEqual(q.channels[3].slots[1].state, Data([4, 2]))
         XCTAssertEqual(q.channels[11].slots[0].plugin, spider)
+    }
+
+    func testReloadsLegacyPinkSpiderWithCurrentVendorAndManufacturer() {
+        for code: UInt32 in [0x416e746d, 0x42647262] {
+            let legacy = P(type: spider.type, subType: spider.subType, manufacturer: code,
+                           name: spider.name, vendor: "Anti-Music")
+            let old = InputProcessing(url: url, plugins: [legacy])
+            old.setPlugin(legacy, channel: 1, slot: 0)
+            old.setState(Data([1, 2, 3]), channel: 1, slot: 0)
+            old.toggleBypass(channel: 1, slot: 0)
+
+            let saved = make().channels[0].slots[0]
+            XCTAssertEqual(saved.plugin, spider)
+            XCTAssertEqual(saved.state, Data([1, 2, 3]))
+            XCTAssertTrue(saved.bypass)
+        }
     }
 
     /// This Mac's plugins are found, and a real plugin with mono/stereo versions pairs up.

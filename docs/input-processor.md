@@ -2,7 +2,7 @@
 
 A UAD-style input channel strip for any audio interface: each hardware input gets a processor, Pink Spider-DMP first, controlled from the interface's control app alongside that input's hardware settings. Version 1 targets the Symphony I/O; nothing in the design is Symphony-specific except one backend.
 
-Status: design. Pink Spider-DMP (the first processor) is built and tested in `~/Anti-Music-Pink-Spider` (branch `mic-pre`).
+Status: design. Pink Spider-DMP (the first processor) is built and tested in `~/Pink-Spider` (branch `mic-pre`).
 
 ## Requirements
 
@@ -28,7 +28,7 @@ interface input ──► DAW record track ──► [Input Processor insert: Pi
 
 ## Pieces
 
-1. **Input Processor plugin** (AU / VST3 / AAX, JUCE): Pink Spider-DMP's DSP plus a link. It opens `~/Library/Application Support/Anti-Music/inputs/<pid>-<instance>.aminput` and:
+1. **Input Processor plugin** (AU / VST3 / AAX, JUCE): Pink Spider-DMP's DSP plus a link. It opens `~/Library/Application Support/Big Dumb Robot/inputs/<pid>-<instance>.aminput` and:
    - reads parameters written by the control app (versioned, so the audio thread only copies when they change);
    - writes meters, gain reduction, state and the DAW track name;
    - keeps working standalone (its own editor) when no control app is running. Its state stays the source of truth for DAW session recall.

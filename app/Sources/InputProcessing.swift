@@ -42,7 +42,12 @@ final class InputProcessing: ObservableObject {
     init(url: URL = InputProcessing.defaultURL, plugins: [Plugin]? = nil) {
         self.url = url
         load()
-        if let plugins { available = plugins } else { refreshPlugins() }
+        if let plugins {
+            available = plugins
+            resolveRebrandedPlugins()
+        } else {
+            refreshPlugins()
+        }
     }
 
     static func name(_ ch: Int) -> String { ch <= 8 ? "Analog \(ch)" : "Optical \(ch - 8)" }
@@ -66,6 +71,34 @@ final class InputProcessing: ObservableObject {
             }
         }
         available = all.sorted { ($0.vendor, $0.name) < ($1.vendor, $1.name) }
+        resolveRebrandedPlugins()
+    }
+
+    // The Pink Spider-DMP rebrand changed both the display vendor and the AU manufacturer.
+    private static let legacyVendor = "Anti-Music"
+    private static let currentVendor = "Big Dumb Robot"
+    private static let legacyManufacturer: UInt32 = 0x416e746d // Antm
+    private static let currentManufacturer: UInt32 = 0x42647262 // Bdrb
+    private static let pinkSpiderDMP: UInt32 = 0x5053646d // PSdm
+
+    private static func isRebrandedVendor(_ p: Plugin) -> Bool {
+        (p.vendor == legacyVendor || p.vendor == currentVendor)
+            && (p.manufacturer == legacyManufacturer || p.manufacturer == currentManufacturer)
+    }
+
+    private func resolveRebrandedPlugins() {
+        for ch in channels.indices {
+            for slot in channels[ch].slots.indices {
+                guard let saved = channels[ch].slots[slot].plugin,
+                      saved.subType == Self.pinkSpiderDMP, Self.isRebrandedVendor(saved),
+                      saved.vendor == Self.legacyVendor || saved.manufacturer == Self.legacyManufacturer,
+                      let replacement = available.first(where: {
+                          $0.type == saved.type && $0.subType == saved.subType
+                              && $0.vendor == Self.currentVendor && $0.manufacturer == Self.currentManufacturer
+                      }) else { continue }
+                channels[ch].slots[slot].plugin = replacement
+            }
+        }
     }
 
     var vendors: [String] { Array(Set(available.map(\.vendor))).sorted() }
@@ -90,8 +123,15 @@ final class InputProcessing: ObservableObject {
     func variant(of p: Plugin, _ width: Width) -> Plugin {
         let (base, w) = Self.baseName(p.name)
         guard w != nil, w != width else { return p }
-        return available.first { $0.vendor == p.vendor && $0.manufacturer == p.manufacturer
-            && Self.baseName($0.name).base == base && Self.baseName($0.name).width == width } ?? p
+        let siblings = available.filter {
+            let name = Self.baseName($0.name)
+            return name.base == base && name.width == width
+        }
+        if let exact = siblings.first(where: { $0.vendor == p.vendor && $0.manufacturer == p.manufacturer }) {
+            return exact
+        }
+        guard Self.isRebrandedVendor(p) else { return p }
+        return siblings.first(where: Self.isRebrandedVendor) ?? p
     }
 
     // MARK: editing

@@ -7,11 +7,11 @@
 	"description": "Control Apogee Symphony I/O through Anti-Symphony",
 	"version": "0.1.4",
 	"license": "MIT",
-	"repository": "https://github.com/lilPZmods/Anti-Symphony",
-	"bugs": "https://github.com/lilPZmods/Anti-Symphony/issues",
+	"repository": "https://github.com/BigDumbRobot/Anti-Symphony",
+	"bugs": "https://github.com/BigDumbRobot/Anti-Symphony/issues",
 	"maintainers": [
 		{
-			"name": "lilPZmods"
+			"name": "Big Dumb Robot"
 		}
 	],
 	"runtime": {
